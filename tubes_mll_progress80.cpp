@@ -1,43 +1,5 @@
-// ==========================================================
-// TUBES STRUKTUR DATA - MLL TIPE B
-// Pengelolaan Data Keanggotaan Klub Ekstrakurikuler
-// Parent = Anggota | Child = Klub | Relasi = Keanggotaan
-// ==========================================================
-#include <iostream>
-#include <string>
-using namespace std;
 
-// ==========================================================
-// BAGIAN BERSAMA (sepakati bareng, jangan diubah sepihak)
-// ==========================================================
-struct Anggota {
-    string nim, nama, jurusan;
-    int angkatan;
-};
-struct Klub {
-    string kode, nama, ketua;
-    int jumlahAnggota;
-};
-struct Relasi {
-    string jabatan;
-    int tahunBergabung;
-    string status;        // atribut ke-3: "Aktif" / "Tidak Aktif"
-};
 
-typedef struct ElmAnggota *adrAnggota;
-typedef struct ElmKlub *adrKlub;
-typedef struct ElmRelasi *adrRelasi;
-
-struct ElmAnggota { Anggota info; adrAnggota next; };
-struct ElmKlub    { Klub info;    adrKlub next; };
-struct ElmRelasi  {
-    Relasi info;
-    adrAnggota anggota;   // pointer ke parent
-    adrKlub klub;         // pointer ke child
-    adrRelasi next;
-};
-
-struct ListAnggota { adrAnggota first; };
 struct ListKlub    { adrKlub first; };
 struct ListRelasi  { adrRelasi first; };
 
