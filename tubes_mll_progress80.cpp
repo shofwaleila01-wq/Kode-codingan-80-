@@ -1,89 +1,127 @@
+// ==========================================================
+// TUBES STRUKTUR DATA - MLL TIPE B
+// Manajemen Klub Ekstrakurikuler
+// Parent = Klub | Child = Anggota | Relasi = Keanggotaan
+// ==========================================================
+#include <iostream>
+#include <string>
+using namespace std;
 
+// ==========================================================
+// BAGIAN BERSAMA (sepakati bareng, jangan diubah sepihak)
+// ==========================================================
+struct Klub {
+    string kode, nama, ketua;
+    int jumlahAnggota;
+};
+struct Anggota {
+    string nim, nama, jurusan;
+    int angkatan;
+};
+struct Relasi {
+    string jabatan;
+    int tahunBergabung;
+    string status;        // atribut ke-3: "Aktif" / "Tidak Aktif"
+};
+
+typedef struct ElmKlub *adrKlub;
+typedef struct ElmAnggota *adrAnggota;
+typedef struct ElmRelasi *adrRelasi;
+
+struct ElmKlub    { Klub info;    adrKlub next; };
+struct ElmAnggota { Anggota info; adrAnggota next; };
+struct ElmRelasi  {
+    Relasi info;
+    adrKlub klub;         // pointer ke parent
+    adrAnggota anggota;   // pointer ke child
+    adrRelasi next;
+};
 
 struct ListKlub    { adrKlub first; };
+struct ListAnggota { adrAnggota first; };
 struct ListRelasi  { adrRelasi first; };
 
 void createListRelasi(ListRelasi &L) { L.first = NULL; }
 
 // ==========================================================
-// BAGIAN SHOFWA (List Parent: Anggota + Relasi)
+// BAGIAN SHOFWA (List Parent: Klub + Relasi)
 // ==========================================================
-void createListAnggota(ListAnggota &L) {
+void createListKlub(ListKlub &L) {
     L.first = NULL;
 }
 
-adrAnggota alokasiAnggota(Anggota x) {
-    adrAnggota p = new ElmAnggota;
+adrKlub alokasiKlub(Klub x) {
+    adrKlub p = new ElmKlub;
     p->info = x;
     p->next = NULL;
     return p;
 }
 
 // (a) Insert parent: masuk sebagai elemen terakhir
-void insertAnggota(ListAnggota &L, adrAnggota p) {
+void insertKlub(ListKlub &L, adrKlub p) {
     if (L.first == NULL) {
         L.first = p;
     } else {
-        adrAnggota q = L.first;
+        adrKlub q = L.first;
         while (q->next != NULL) q = q->next;
         q->next = p;
     }
 }
 
-// (g) Find parent berdasarkan NIM
-adrAnggota findAnggota(ListAnggota L, string nim) {
-    adrAnggota p = L.first;
+// (g) Find parent berdasarkan kode klub
+adrKlub findKlub(ListKlub L, string kode) {
+    adrKlub p = L.first;
     while (p != NULL) {
-        if (p->info.nim == nim) return p;
+        if (p->info.kode == kode) return p;
         p = p->next;
     }
     return NULL;
 }
 
 // (j) Show all parent
-void showAllAnggota(ListAnggota L) {
-    if (L.first == NULL) { cout << "List anggota kosong.\n"; return; }
-    adrAnggota p = L.first;
+void showAllKlub(ListKlub L) {
+    if (L.first == NULL) { cout << "List klub kosong.\n"; return; }
+    adrKlub p = L.first;
     int no = 1;
     while (p != NULL) {
-        cout << no++ << ". NIM: " << p->info.nim
+        cout << no++ << ". Kode: " << p->info.kode
              << " | Nama: " << p->info.nama
-             << " | Jurusan: " << p->info.jurusan
-             << " | Angkatan: " << p->info.angkatan << endl;
+             << " | Ketua: " << p->info.ketua
+             << " | Jml Anggota: " << p->info.jumlahAnggota << endl;
         p = p->next;
     }
 }
 
-// (i) Find element relation: cari relasi antara parent a dan child k
+// (i) Find element relation: cari relasi antara parent k dan child a
 // (mengembalikan NULL jika belum berelasi)
-adrRelasi findRelasi(ListRelasi R, adrAnggota a, adrKlub k) {
+adrRelasi findRelasi(ListRelasi R, adrKlub k, adrAnggota a) {
     adrRelasi r = R.first;
     while (r != NULL) {
-        if (r->anggota == a && r->klub == k) return r;
+        if (r->klub == k && r->anggota == a) return r;
         r = r->next;
     }
     return NULL;
 }
 
-// Cek apakah anggota & klub tertentu sudah punya relasi (dipakai insert relasi)
-bool sudahBerelasi(ListRelasi R, adrAnggota a, adrKlub k) {
+// Cek apakah klub & anggota tertentu sudah punya relasi (dipakai insert relasi)
+bool sudahBerelasi(ListRelasi R, adrKlub k, adrAnggota a) {
     adrRelasi r = R.first;
     while (r != NULL) {
-        if (r->anggota == a && r->klub == k) return true;
+        if (r->klub == k && r->anggota == a) return true;
         r = r->next;
     }
     return false;
 }
 
 // (c) Insert relation: tidak boleh ganda, jumlah anggota klub +1
-bool insertRelasi(ListRelasi &R, adrAnggota a, adrKlub k, Relasi info) {
-    if (a == NULL || k == NULL) return false;
-    if (sudahBerelasi(R, a, k)) return false;
+bool insertRelasi(ListRelasi &R, adrKlub k, adrAnggota a, Relasi info) {
+    if (k == NULL || a == NULL) return false;
+    if (sudahBerelasi(R, k, a)) return false;
 
     adrRelasi p = new ElmRelasi;
     p->info = info;
-    p->anggota = a;
     p->klub = k;
+    p->anggota = a;
     p->next = NULL;
 
     if (R.first == NULL) {
@@ -98,7 +136,170 @@ bool insertRelasi(ListRelasi &R, adrAnggota a, adrKlub k, Relasi info) {
 }
 
 // (d) Delete parent beserta semua relasinya
-// Relasi yang menunjuk ke parent dihapus dulu, jumlah anggota klub -1
+// Relasi yang menunjuk ke parent dihapus dulu
+void hapusRelasiKlub(ListRelasi &R, adrKlub k) {
+    adrRelasi r = R.first, prev = NULL;
+    while (r != NULL) {
+        adrRelasi nxt = r->next;
+        if (r->klub == k) {
+            if (prev == NULL) R.first = nxt;
+            else prev->next = nxt;
+            delete r;
+        } else {
+            prev = r;
+        }
+        r = nxt;
+    }
+}
+
+bool deleteKlub(ListKlub &LK, ListRelasi &R, string kode) {
+    adrKlub p = LK.first, prev = NULL;
+    while (p != NULL && p->info.kode != kode) {
+        prev = p;
+        p = p->next;
+    }
+    if (p == NULL) return false;
+
+    hapusRelasiKlub(R, p);
+    if (prev == NULL) LK.first = p->next;
+    else prev->next = p->next;
+    delete p;
+    return true;
+}
+
+// (f) Delete relasi antara parent k dan child a, jumlah anggota klub -1
+bool deleteRelasi(ListRelasi &R, adrKlub k, adrAnggota a) {
+    adrRelasi r = R.first, prev = NULL;
+    while (r != NULL && !(r->klub == k && r->anggota == a)) {
+        prev = r;
+        r = r->next;
+    }
+    if (r == NULL) return false;
+
+    if (prev == NULL) R.first = r->next;
+    else prev->next = r->next;
+    k->info.jumlahAnggota--;
+    delete r;
+    return true;
+}
+
+// ==========================================================
+// BAGIAN SASI (List Child: Anggota)
+// ==========================================================
+void createListAnggota(ListAnggota &L) {
+    L.first = NULL;
+}
+
+adrAnggota alokasiAnggota(Anggota x) {
+    adrAnggota p = new ElmAnggota;
+    p->info = x;
+    p->next = NULL;
+    return p;
+}
+
+// (b) Insert child: masuk sebagai elemen terakhir
+void insertAnggota(ListAnggota &L, adrAnggota p) {
+    if (L.first == NULL) {
+        L.first = p;
+    } else {
+        adrAnggota q = L.first;
+        while (q->next != NULL) q = q->next;
+        q->next = p;
+    }
+}
+
+// (h) Find child berdasarkan NIM
+adrAnggota findAnggota(ListAnggota L, string nim) {
+    adrAnggota p = L.first;
+    while (p != NULL) {
+        if (p->info.nim == nim) return p;
+        p = p->next;
+    }
+    return NULL;
+}
+
+// (k) Show all child
+void showAllAnggota(ListAnggota L) {
+    if (L.first == NULL) { cout << "List anggota kosong.\n"; return; }
+    adrAnggota p = L.first;
+    int no = 1;
+    while (p != NULL) {
+        cout << no++ << ". NIM: " << p->info.nim
+             << " | Nama: " << p->info.nama
+             << " | Jurusan: " << p->info.jurusan
+             << " | Angkatan: " << p->info.angkatan << endl;
+        p = p->next;
+    }
+}
+
+// (l) Show data child dari parent tertentu
+// Telusuri list relasi, tampilkan anggota yang relasinya menunjuk ke klub k
+void showAnggotaDariKlub(ListRelasi R, adrKlub k) {
+    adrRelasi r = R.first;
+    int no = 0;
+    while (r != NULL) {
+        if (r->klub == k) {
+            no++;
+            cout << no << ". NIM: " << r->anggota->info.nim
+                 << " | Nama: " << r->anggota->info.nama
+                 << " | Jurusan: " << r->anggota->info.jurusan
+                 << " | Jabatan: " << r->info.jabatan
+                 << " | Tahun: " << r->info.tahunBergabung
+                 << " | Status: " << r->info.status << endl;
+        }
+        r = r->next;
+    }
+    if (no == 0) cout << "Klub ini belum punya anggota.\n";
+}
+
+// (m) Show data parent dari child tertentu
+// Telusuri list relasi, tampilkan klub yang relasinya menunjuk ke anggota a
+void showKlubDariAnggota(ListRelasi R, adrAnggota a) {
+    adrRelasi r = R.first;
+    int no = 0;
+    while (r != NULL) {
+        if (r->anggota == a) {
+            no++;
+            cout << no << ". Kode: " << r->klub->info.kode
+                 << " | Nama: " << r->klub->info.nama
+                 << " | Ketua: " << r->klub->info.ketua
+                 << " | Jabatan: " << r->info.jabatan
+                 << " | Tahun: " << r->info.tahunBergabung
+                 << " | Status: " << r->info.status << endl;
+        }
+        r = r->next;
+    }
+    if (no == 0) cout << "Anggota ini belum bergabung di klub manapun.\n";
+}
+
+// (n) Show setiap data parent beserta data child yang berelasi dengannya
+void showAllKlubBesertaAnggota(ListKlub LK, ListRelasi R) {
+    if (LK.first == NULL) { cout << "List klub kosong.\n"; return; }
+    adrKlub p = LK.first;
+    while (p != NULL) {
+        cout << "\n[" << p->info.kode << "] " << p->info.nama
+             << " | Ketua: " << p->info.ketua
+             << " | Jml Anggota: " << p->info.jumlahAnggota << endl;
+        showAnggotaDariKlub(R, p);
+        p = p->next;
+    }
+}
+
+// (o) Show setiap data child beserta data parent yang masing-masing child miliki
+void showAllAnggotaBesertaKlub(ListAnggota LA, ListRelasi R) {
+    if (LA.first == NULL) { cout << "List anggota kosong.\n"; return; }
+    adrAnggota p = LA.first;
+    while (p != NULL) {
+        cout << "\n[" << p->info.nim << "] " << p->info.nama
+             << " | " << p->info.jurusan
+             << " | Angkatan " << p->info.angkatan << endl;
+        showKlubDariAnggota(R, p);
+        p = p->next;
+    }
+}
+
+// (e) Delete child beserta semua relasinya
+// Relasi yang menunjuk ke child dihapus dulu, jumlah anggota klub -1
 void hapusRelasiAnggota(ListRelasi &R, adrAnggota a) {
     adrRelasi r = R.first, prev = NULL;
     while (r != NULL) {
@@ -130,174 +331,13 @@ bool deleteAnggota(ListAnggota &LA, ListRelasi &R, string nim) {
     return true;
 }
 
-// (f) Delete relasi antara parent a dan child k, jumlah anggota klub -1
-bool deleteRelasi(ListRelasi &R, adrAnggota a, adrKlub k) {
-    adrRelasi r = R.first, prev = NULL;
-    while (r != NULL && !(r->anggota == a && r->klub == k)) {
-        prev = r;
-        r = r->next;
-    }
-    if (r == NULL) return false;
-
-    if (prev == NULL) R.first = r->next;
-    else prev->next = r->next;
-    k->info.jumlahAnggota--;
-    delete r;
-    return true;
-}
-
-// ==========================================================
-// BAGIAN SASI (List Child: Klub)
-// ==========================================================
-void createListKlub(ListKlub &L) {
-    L.first = NULL;
-}
-
-adrKlub alokasiKlub(Klub x) {
-    adrKlub p = new ElmKlub;
-    p->info = x;
-    p->next = NULL;
-    return p;
-}
-
-// (b) Insert child: masuk sebagai elemen terakhir
-void insertKlub(ListKlub &L, adrKlub p) {
-    if (L.first == NULL) {
-        L.first = p;
-    } else {
-        adrKlub q = L.first;
-        while (q->next != NULL) q = q->next;
-        q->next = p;
-    }
-}
-
-// (h) Find child berdasarkan kode klub
-adrKlub findKlub(ListKlub L, string kode) {
-    adrKlub p = L.first;
-    while (p != NULL) {
-        if (p->info.kode == kode) return p;
-        p = p->next;
-    }
-    return NULL;
-}
-
-// (k) Show all child
-void showAllKlub(ListKlub L) {
-    if (L.first == NULL) { cout << "List klub kosong.\n"; return; }
-    adrKlub p = L.first;
-    int no = 1;
-    while (p != NULL) {
-        cout << no++ << ". Kode: " << p->info.kode
-             << " | Nama: " << p->info.nama
-             << " | Ketua: " << p->info.ketua
-             << " | Jml Anggota: " << p->info.jumlahAnggota << endl;
-        p = p->next;
-    }
-}
-
-// (l) Show data child dari parent tertentu
-// Telusuri list relasi, tampilkan klub yang relasinya menunjuk ke anggota a
-void showKlubDariAnggota(ListRelasi R, adrAnggota a) {
-    adrRelasi r = R.first;
-    int no = 0;
-    while (r != NULL) {
-        if (r->anggota == a) {
-            no++;
-            cout << no << ". Kode: " << r->klub->info.kode
-                 << " | Nama: " << r->klub->info.nama
-                 << " | Ketua: " << r->klub->info.ketua
-                 << " | Jabatan: " << r->info.jabatan
-                 << " | Tahun: " << r->info.tahunBergabung
-                 << " | Status: " << r->info.status << endl;
-        }
-        r = r->next;
-    }
-    if (no == 0) cout << "Anggota ini belum bergabung di klub manapun.\n";
-}
-
-// (m) Show setiap data parent beserta data child yang berelasi dengannya
-void showAllAnggotaBesertaKlub(ListAnggota LA, ListRelasi R) {
-    if (LA.first == NULL) { cout << "List anggota kosong.\n"; return; }
-    adrAnggota p = LA.first;
-    while (p != NULL) {
-        cout << "\n[" << p->info.nim << "] " << p->info.nama
-             << " | " << p->info.jurusan
-             << " | Angkatan " << p->info.angkatan << endl;
-        showKlubDariAnggota(R, p);
-        p = p->next;
-    }
-}
-
-// (e) Delete child beserta semua relasinya
-void hapusRelasiKlub(ListRelasi &R, adrKlub k) {
-    adrRelasi r = R.first, prev = NULL;
-    while (r != NULL) {
-        adrRelasi nxt = r->next;
-        if (r->klub == k) {
-            if (prev == NULL) R.first = nxt;
-            else prev->next = nxt;
-            delete r;
-        } else {
-            prev = r;
-        }
-        r = nxt;
-    }
-}
-
-bool deleteKlub(ListKlub &LK, ListRelasi &R, string kode) {
-    adrKlub p = LK.first, prev = NULL;
-    while (p != NULL && p->info.kode != kode) {
-        prev = p;
-        p = p->next;
-    }
-    if (p == NULL) return false;
-
-    hapusRelasiKlub(R, p);
-    if (prev == NULL) LK.first = p->next;
-    else prev->next = p->next;
-    delete p;
-    return true;
-}
-
-// (o) Show data parent yang berelasi dengan child tertentu
-void showAnggotaDariKlub(ListRelasi R, adrKlub k) {
-    adrRelasi r = R.first;
-    int no = 0;
-    while (r != NULL) {
-        if (r->klub == k) {
-            no++;
-            cout << no << ". NIM: " << r->anggota->info.nim
-                 << " | Nama: " << r->anggota->info.nama
-                 << " | Jurusan: " << r->anggota->info.jurusan
-                 << " | Jabatan: " << r->info.jabatan
-                 << " | Tahun: " << r->info.tahunBergabung
-                 << " | Status: " << r->info.status << endl;
-        }
-        r = r->next;
-    }
-    if (no == 0) cout << "Klub ini belum punya anggota.\n";
-}
-
-// (n) Show data child beserta data parent yang masing-masing child miliki
-void showAllKlubBesertaAnggota(ListKlub LK, ListRelasi R) {
-    if (LK.first == NULL) { cout << "List klub kosong.\n"; return; }
-    adrKlub p = LK.first;
-    while (p != NULL) {
-        cout << "\n[" << p->info.kode << "] " << p->info.nama
-             << " | Ketua: " << p->info.ketua
-             << " | Jml Anggota: " << p->info.jumlahAnggota << endl;
-        showAnggotaDariKlub(R, p);
-        p = p->next;
-    }
-}
-
 // ==========================================================
 // MAIN & MENU (dikerjakan bareng)
 // ==========================================================
 int main() {
-    ListAnggota LA; ListKlub LK; ListRelasi LR;
-    createListAnggota(LA);
+    ListKlub LK; ListAnggota LA; ListRelasi LR;
     createListKlub(LK);
+    createListAnggota(LA);
     createListRelasi(LR);
 
     int pilih;
@@ -367,20 +407,20 @@ int main() {
         } else if (pilih == 6) {
             showAllKlub(LK);
         } else if (pilih == 7) {
-            string nim, kode;
+            string kode, nim;
             Relasi r;
-            cout << "NIM anggota: "; getline(cin, nim);
             cout << "Kode klub: ";   getline(cin, kode);
-            adrAnggota a = findAnggota(LA, nim);
+            cout << "NIM anggota: "; getline(cin, nim);
             adrKlub k = findKlub(LK, kode);
-            if (a == NULL || k == NULL) {
-                cout << "Anggota atau klub tidak ditemukan.\n";
+            adrAnggota a = findAnggota(LA, nim);
+            if (k == NULL || a == NULL) {
+                cout << "Klub atau anggota tidak ditemukan.\n";
                 continue;
             }
             cout << "Jabatan: ";         getline(cin, r.jabatan);
             cout << "Tahun bergabung: "; cin >> r.tahunBergabung; cin.ignore();
             cout << "Status (Aktif/Tidak Aktif): "; getline(cin, r.status);
-            if (insertRelasi(LR, a, k, r))
+            if (insertRelasi(LR, k, a, r))
                 cout << "Relasi berhasil dibuat.\n";
             else
                 cout << "Gagal: relasi sudah ada.\n";
@@ -391,16 +431,16 @@ int main() {
             if (a == NULL) cout << "Anggota tidak ditemukan.\n";
             else showKlubDariAnggota(LR, a);
         } else if (pilih == 9) {
-            string nim, kode;
-            cout << "NIM anggota: "; getline(cin, nim);
+            string kode, nim;
             cout << "Kode klub: ";   getline(cin, kode);
-            adrAnggota a = findAnggota(LA, nim);
+            cout << "NIM anggota: "; getline(cin, nim);
             adrKlub k = findKlub(LK, kode);
-            if (a == NULL || k == NULL) {
-                cout << "Anggota atau klub tidak ditemukan.\n";
+            adrAnggota a = findAnggota(LA, nim);
+            if (k == NULL || a == NULL) {
+                cout << "Klub atau anggota tidak ditemukan.\n";
                 continue;
             }
-            adrRelasi r = findRelasi(LR, a, k);
+            adrRelasi r = findRelasi(LR, k, a);
             if (r == NULL) cout << "Anggota ini TIDAK memiliki relasi dengan klub tersebut.\n";
             else cout << "Relasi ditemukan: " << a->info.nama << " di " << k->info.nama
                       << " | Jabatan: " << r->info.jabatan
@@ -421,16 +461,16 @@ int main() {
             else
                 cout << "Klub tidak ditemukan.\n";
         } else if (pilih == 12) {
-            string nim, kode;
-            cout << "NIM anggota: "; getline(cin, nim);
+            string kode, nim;
             cout << "Kode klub: ";   getline(cin, kode);
-            adrAnggota a = findAnggota(LA, nim);
+            cout << "NIM anggota: "; getline(cin, nim);
             adrKlub k = findKlub(LK, kode);
-            if (a == NULL || k == NULL) {
-                cout << "Anggota atau klub tidak ditemukan.\n";
+            adrAnggota a = findAnggota(LA, nim);
+            if (k == NULL || a == NULL) {
+                cout << "Klub atau anggota tidak ditemukan.\n";
                 continue;
             }
-            if (deleteRelasi(LR, a, k)) cout << "Relasi berhasil dihapus.\n";
+            if (deleteRelasi(LR, k, a)) cout << "Relasi berhasil dihapus.\n";
             else cout << "Relasi tidak ditemukan.\n";
         } else if (pilih == 13) {
             string kode;
